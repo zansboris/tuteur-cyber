@@ -178,7 +178,7 @@ def groq_flux(messages, max_tokens=900):
             print("Groq :", err)
             continue
         tampon, dans_reflexion = "", None
-        for ligne in r.iter_lines(decode_unicode=True):
+        for ligne in (l.decode("utf-8", "replace") for l in r.iter_lines()):
             if not ligne or not ligne.startswith("data: "):
                 continue
             donnees = ligne[6:]
