@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vigie – tuteur de cybersécurité</title>
+<meta name="description" content="Tuteur de cybersécurité en français de l'Institut Supérieur de Mamou, appuyé sur MITRE ATT&CK.">
+<meta name="theme-color" content="#15233B">
+<link rel="preload" href="/static/polices/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/static/marked.min.js" defer></script>
+<script src="/static/purify.min.js" defer></script>
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-style:normal;font-display:swap;src:url(/static/polices/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-style:italic;font-display:swap;src:url(/static/polices/atkinson-hyperlegible-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-style:normal;font-display:swap;src:url(/static/polices/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-style:normal;font-display:swap;src:url(/static/polices/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+:root{
+  --encre:#15233B;      /* texte, éléments principaux */
+  --encre-2:#2C3E5C;
+  --papier:#EEF2F7;     /* fond */
+  --blanc:#FFFFFF;
+  --brume:#D3DCE7;      /* bordures */
+  --gris:#56657C;       /* texte secondaire */
+  --ambre:#E0A100;      /* attention, étape choisie */
+  --ambre-pale:#FFF4D6;
+  --vert:#1D7558;       /* bonne réponse */
+  --vert-pale:#E3F3EC;
+  --rouge:#B23A23;      /* mauvaise réponse */
+  --rouge-pale:#FBE7E2;
+  --rayon:10px;
+  --police:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--police);font-size:17px;line-height:1.55;color:var(--encre);background:var(--papier);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--encre-2)}
+:focus-visible{outline:3px solid var(--ambre);outline-offset:2px;border-radius:6px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- structure ---------- */
+.app{display:grid;grid-template-columns:320px 1fr;height:100dvh}
+.rail{background:var(--encre);color:#E7EDF6;display:flex;flex-direction:column;min-height:0}
+.principal{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+/* ---------- rail : marque + ligne d'attaque ---------- */
+.marque{display:flex;align-items:center;gap:12px;padding:22px 22px 14px}
+.marque svg{flex:none}
+.marque b{display:block;font-size:22px;letter-spacing:.01em}
+.marque span{display:block;font-size:13.5px;color:#AFC0D8;line-height:1.3}
+.rail h2{font-size:15px;font-weight:700;margin:14px 22px 2px;color:#fff}
+.rail .aide{font-size:13.5px;color:#AFC0D8;margin:0 22px 10px;line-height:1.4}
+.ligne{list-style:none;margin:0;padding:6px 14px 18px 22px;overflow-y:auto;flex:1;position:relative}
+.ligne li{position:relative}
+.ligne li::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:2px;background:#3A4E70}
+.ligne li:first-child::before{top:50%}
+.ligne li:last-child::before{bottom:50%}
+.arret{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:7px 8px 7px 0;text-align:left;cursor:pointer;color:#DCE5F2;border-radius:8px;position:relative}
+.arret .point{flex:none;width:24px;height:24px;border-radius:50%;background:var(--encre);border:2px solid #6D83A6;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#C9D6EA;position:relative;z-index:1}
+.arret .nom{font-size:15px;line-height:1.25}
+.arret:hover .point{border-color:#fff;color:#fff}
+.arret:hover .nom{color:#fff}
+.arret[aria-expanded="true"] .point{background:var(--ambre);border-color:var(--ambre);color:var(--encre)}
+.arret[aria-expanded="true"] .nom{color:#fff;font-weight:700}
+.sujets{margin:2px 0 10px 36px;padding:10px 12px;background:#1E3050;border-radius:8px;font-size:14px}
+.sujets p{margin:0 0 8px;color:#C3D0E3;line-height:1.4}
+.sujets button{display:block;width:100%;text-align:left;background:none;border:1px solid #3F5577;color:#fff;border-radius:7px;padding:7px 10px;margin-top:6px;cursor:pointer;line-height:1.3}
+.sujets button:hover{background:#2A4068;border-color:#6D83A6}
+.pied-rail{padding:12px 22px 18px;border-top:1px solid #2A3D5E;display:flex;gap:8px;flex-wrap:wrap}
+.pied-rail button{background:none;border:1px solid #3F5577;color:#E7EDF6;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14.5px}
+.pied-rail button:hover{background:#1E3050}
+
+/* ---------- en-tête mobile ---------- */
+.entete{display:none}
+
+/* ---------- fil de conversation ---------- */
+.fil{flex:1;overflow-y:auto;padding:28px 24px 24px;scroll-behavior:smooth}
+.colonne{max-width:760px;margin:0 auto}
+.accueil{padding:6vh 0 10px}
+.accueil h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:0 0 14px;letter-spacing:-.01em;max-width:16ch}
+.accueil .intro{font-size:18.5px;color:var(--gris);max-width:56ch;margin:0 0 26px}
+.essais{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px}
+.essai{background:var(--blanc);border:1px solid var(--brume);border-radius:var(--rayon);padding:12px 14px;text-align:left;cursor:pointer;line-height:1.35}
+.essai small{display:block;color:var(--gris);font-size:13.5px;margin-bottom:3px}
+.essai:hover{border-color:var(--encre-2)}
+.astuce{margin-top:22px;font-size:14.5px;color:var(--gris)}
+
+.msg{margin:0 0 26px}
+.msg.etudiant{display:flex;justify-content:flex-end}
+.msg.etudiant .bulle{background:#DCE4EF;border-radius:14px 14px 4px 14px;padding:10px 14px;max-width:min(560px,88%);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.etudiant .etiquette{display:block;font-size:12.5px;color:var(--gris);margin-bottom:2px}
+.msg.tuteur{display:grid;grid-template-columns:32px 1fr;gap:12px}
+.msg.tuteur .avatar{width:32px;height:32px;border-radius:50%;background:var(--encre);display:grid;place-items:center;margin-top:2px}
+.contenu{min-width:0}
+.etape{color:var(--gris);font-size:15.5px;display:flex;align-items:center;gap:10px;min-height:32px}
+.etape i{width:8px;height:8px;border-radius:50%;background:var(--ambre);animation:pouls 1.1s ease-in-out infinite}
+@keyframes pouls{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.erreur{background:var(--rouge-pale);border-left:4px solid var(--rouge);padding:10px 14px;border-radius:6px}
+
+/* rendu Markdown */
+.md>*:first-child{margin-top:0}
+.md h1,.md h2,.md h3{font-size:19px;line-height:1.3;margin:22px 0 6px}
+.md h4{font-size:17px;margin:16px 0 4px}
+.md p{margin:0 0 12px}
+.md ul,.md ol{margin:0 0 12px;padding-left:24px}
+.md li{margin:3px 0}
+.md strong{font-weight:700}
+.md code{font-family:var(--mono);font-size:.86em;background:#E1E8F1;padding:1px 5px;border-radius:4px}
+.md pre{background:var(--encre);color:#E7EDF6;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}
+.md pre code{background:none;padding:0;color:inherit}
+.md blockquote{margin:0 0 12px;padding:4px 14px;border-left:3px solid var(--brume);color:var(--gris)}
+.md table{border-collapse:collapse;margin:0 0 12px;font-size:15px;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--brume);padding:6px 10px;text-align:left}
+.md details{background:var(--blanc);border:1px solid var(--brume);border-radius:var(--rayon);margin:10px 0;padding:0 14px}
+.md details[open]{padding-bottom:6px}
+.md summary{cursor:pointer;padding:11px 0;font-weight:700;list-style:none;display:flex;align-items:center;gap:10px}
+.md summary::-webkit-details-marker{display:none}
+.md summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--encre);border-bottom:2px solid var(--encre);transform:rotate(-45deg);transition:transform .15s}
+.md details[open] summary::before{transform:rotate(45deg)}
+.md details.corrige{border-color:var(--vert);background:var(--vert-pale)}
+
+/* sources */
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.sources>span{font-size:13.5px;color:var(--gris);margin-right:2px}
+.sources a,.sources em{font-size:13.5px;font-style:normal;text-decoration:none;background:var(--blanc);border:1px solid var(--brume);border-radius:999px;padding:3px 10px;color:var(--encre-2)}
+.sources a:hover{border-color:var(--encre-2);text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{background:none;border:1px solid var(--brume);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:14.5px;color:var(--encre)}
+.actions button:hover{background:var(--blanc);border-color:var(--encre-2)}
+
+/* quiz */
+.quiz{display:grid;gap:14px}
+.question{background:var(--blanc);border:1px solid var(--brume);border-radius:var(--rayon);padding:16px 16px 12px}
+.question h3{font-size:17.5px;margin:0 0 12px;line-height:1.35;display:flex;gap:10px}
+.question h3 span{flex:none;color:var(--gris);font-weight:400}
+.options{display:grid;gap:8px}
+.option{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--papier);border:1.5px solid transparent;border-radius:8px;padding:10px 12px;cursor:pointer;line-height:1.35}
+.option b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blanc);border:1px solid var(--brume);display:grid;place-items:center;font-size:13px}
+.option:hover:not(:disabled){border-color:var(--encre-2)}
+.option:disabled{cursor:default}
+.option.juste{background:var(--vert-pale);border-color:var(--vert)}
+.option.juste b{background:var(--vert);border-color:var(--vert);color:#fff}
+.option.faux{background:var(--rouge-pale);border-color:var(--rouge)}
+.option.faux b{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.option.terne{opacity:.6}
+.verdict{margin:10px 2px 2px;font-size:15.5px}
+.verdict strong.ok{color:var(--vert)}
+.verdict strong.ko{color:var(--rouge)}
+.score{background:var(--encre);color:#fff;border-radius:var(--rayon);padding:16px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.score .chiffre{font-size:34px;font-weight:700;line-height:1}
+.score p{margin:0;flex:1;min-width:180px}
+.score button{background:var(--ambre);color:var(--encre);border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+
+/* ---------- zone de saisie ---------- */
+.saisie{border-top:1px solid var(--brume);background:var(--papier);padding:12px 24px calc(14px + env(safe-area-inset-bottom))}
+.reglages{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.modes{display:flex;background:#DFE6EF;border-radius:10px;padding:3px;gap:2px;overflow-x:auto;max-width:100%}
+.modes button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:15px;color:var(--encre-2)}
+.modes button[aria-pressed="true"]{background:var(--blanc);color:var(--encre);font-weight:700;box-shadow:0 1px 2px rgba(21,35,59,.18)}
+.modes .court{display:none}
+.niveau{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--gris)}
+.niveau select{border:1px solid var(--brume);background:var(--blanc);border-radius:8px;padding:5px 8px;color:var(--encre)}
+.boite{display:flex;gap:10px;align-items:flex-end;background:var(--blanc);border:1.5px solid var(--brume);border-radius:14px;padding:8px 8px 8px 14px}
+.boite:focus-within{border-color:var(--encre-2)}
+.boite textarea{flex:1;border:0;outline:0;resize:none;background:none;min-height:28px;max-height:180px;padding:6px 0;line-height:1.45}
+.envoyer{flex:none;display:flex;align-items:center;gap:8px;background:var(--encre);color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:700}
+.envoyer:disabled{background:#93A1B5;cursor:not-allowed}
+.indication{font-size:13px;color:var(--gris);margin-top:6px}
+
+/* ---------- écran du code ---------- */
+.porte{position:fixed;inset:0;background:var(--encre);display:grid;place-items:center;z-index:50;padding:20px}
+.porte[hidden]{display:none}
+.porte form{background:var(--papier);border-radius:16px;padding:30px 28px;width:min(420px,100%)}
+.porte h1{font-size:30px;margin:14px 0 6px;line-height:1.1}
+.porte p{color:var(--gris);margin:0 0 20px}
+.porte label{font-weight:700;display:block;margin-bottom:6px}
+.porte input{width:100%;border:1.5px solid var(--brume);border-radius:10px;padding:11px 12px;background:var(--blanc);font-size:18px;letter-spacing:.04em}
+.porte input:focus{border-color:var(--encre-2);outline:0}
+.porte button{margin-top:14px;width:100%;background:var(--encre);color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;font-size:17px}
+.porte .msg-erreur{color:var(--rouge);font-size:15px;margin:10px 0 0;min-height:1.2em}
+
+/* ---------- mobile ---------- */
+@media (max-width: 900px){
+  body{font-size:16.5px}
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;inset:0 auto 0 0;width:min(340px,88vw);z-index:30;transform:translateX(-102%);transition:transform .22s ease;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .rail.ouvert{transform:none}
+  .voile{position:fixed;inset:0;background:rgba(10,18,32,.45);z-index:20}
+  .voile[hidden]{display:none}
+  .entete{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--encre);color:#fff}
+  .entete b{font-size:18px}
+  .entete button{background:none;border:1px solid #3F5577;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14.5px}
+  .entete .espace{flex:1}
+  .fil{padding:18px 14px}
+  .accueil{padding:2vh 0 0}
+  .essais{grid-template-columns:1fr}
+  .saisie{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .envoyer span{display:none}
+  .indication{display:none}
+  .msg.tuteur{grid-template-columns:1fr}
+  .msg.tuteur .avatar{display:none}
+  .reglages{gap:8px}
+  .modes{width:100%;display:grid;grid-template-columns:repeat(4,auto)}
+  .modes button{padding:6px 8px;font-size:14.5px}
+  .modes .long{display:none}
+  .modes .court{display:inline}
+  .sources a,.sources em{font-size:12.5px;padding:2px 8px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Écran du code d'accès -->
+<div class="porte" id="porte" hidden>
+  <form id="formCode">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#15233B"/><path d="M22 9 31 13v8c0 6.2-3.8 11.3-9 13-5.2-1.7-9-6.8-9-13v-8z" fill="none" stroke="#E0A100" stroke-width="2.4" stroke-linejoin="round"/><circle cx="22" cy="21" r="3.2" fill="#fff"/></svg>
+    <h1>Bienvenue sur Vigie</h1>
+    <p>Le tuteur de cybersécurité de l'Institut Supérieur de Mamou.</p>
+    <label for="champCode">Code d'accès</label>
+    <input id="champCode" type="password" autocomplete="off" required placeholder="Donné par ton enseignant">
+    <button type="submit">Entrer</button>
+    <p class="msg-erreur" id="erreurCode" role="alert"></p>
+  </form>
+</div>
+
+<div class="app">
+  <!-- Rail : la chaîne d'attaque -->
+  <aside class="rail" id="rail" aria-label="Chaîne d'attaque MITRE ATT&CK">
+    <div class="marque">
+      <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#22365A"/><path d="M22 9 31 13v8c0 6.2-3.8 11.3-9 13-5.2-1.7-9-6.8-9-13v-8z" fill="none" stroke="#E0A100" stroke-width="2.4" stroke-linejoin="round"/><circle cx="22" cy="21" r="3.2" fill="#fff"/></svg>
+      <div><b>Vigie</b><span>Tuteur de cybersécurité<br>Institut Supérieur de Mamou</span></div>
+    </div>
+    <h2>La chaîne d'attaque</h2>
+    <p class="aide">Les 14 étapes d'une cyberattaque selon MITRE ATT&CK. Choisis une étape pour voir des sujets.</p>
+    <ol class="ligne" id="ligne"></ol>
+    <div class="pied-rail">
+      <button type="button" id="nouveau">Nouvelle conversation</button>
+      <button type="button" id="quitter">Changer de code</button>
+    </div>
+  </aside>
+  <div class="voile" id="voile" hidden></div>
+
+  <main class="principal">
+    <header class="entete">
+      <svg width="28" height="28" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 9 31 13v8c0 6.2-3.8 11.3-9 13-5.2-1.7-9-6.8-9-13v-8z" fill="none" stroke="#E0A100" stroke-width="2.6" stroke-linejoin="round"/><circle cx="22" cy="21" r="3.4" fill="#fff"/></svg>
+      <b>Vigie</b>
+      <span class="espace"></span>
+      <button type="button" id="ouvrirRail" aria-controls="rail" aria-expanded="false">Étapes d'attaque</button>
+    </header>
+
+    <div class="fil" id="fil" aria-live="polite">
+      <div class="colonne" id="colonne">
+        <section class="accueil" id="accueil">
+          <h1>Comprendre une attaque pour savoir la bloquer.</h1>
+          <p class="intro">Pose ta question en français. Vigie explique, te teste avec des quiz, te donne des études de cas et corrige tes réponses, en s'appuyant sur MITRE ATT&CK.</p>
+          <div class="essais" id="essais"></div>
+          <p class="astuce" id="astuce">Tu peux aussi choisir une étape de la chaîne d'attaque pour découvrir des sujets.</p>
+        </section>
+      </div>
+    </div>
+
+    <form class="saisie" id="formSaisie">
+      <div class="reglages">
+        <div class="modes" role="group" aria-label="Type de réponse" id="modes">
+          <button type="button" data-mode="expliquer" aria-pressed="true">Expliquer</button>
+          <button type="button" data-mode="quiz" aria-pressed="false">Quiz</button>
+          <button type="button" data-mode="exercice" aria-pressed="false">Étude de cas</button>
+          <button type="button" data-mode="corriger" aria-pressed="false"><span class="long">Corriger ma réponse</span><span class="court">Corriger</span></button>
+        </div>
+        <label class="niveau">Niveau
+          <select id="niveau">
+            <option>Débutant</option><option>Intermédiaire</option><option>Avancé</option>
+          </select>
+        </label>
+      </div>
+      <div class="boite">
+        <label for="question" class="vh">Ta question</label>
+        <textarea id="question" rows="1" placeholder="Pose ta question…"></textarea>
+        <button class="envoyer" id="envoyer" type="submit">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-2.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span>Envoyer</span>
+        </button>
+      </div>
+      <p class="indication" id="indication">Entrée pour envoyer, Maj + Entrée pour aller à la ligne.</p>
+    </form>
+  </main>
+</div>
+
+<script>
+/* ================================================================ données */
+const TACTIQUES = [
+  ["Reconnaissance", "L'attaquant collecte des informations sur sa cible avant d'agir.",
+   ["Comment un attaquant collecte des informations sur une organisation", "Le scan de ports et sa détection", "Les risques des informations publiées sur les réseaux sociaux"]],
+  ["Préparation des ressources", "Il se procure l'infrastructure, les comptes et les outils de l'attaque.",
+   ["Pourquoi les attaquants achètent des noms de domaine proches d'une marque", "Les botnets loués par les attaquants", "Les comptes de messagerie compromis utilisés pour attaquer"]],
+  ["Accès initial", "Il obtient un premier point d'entrée dans le réseau.",
+   ["Le phishing et le vol d'identifiants", "L'exploitation d'une application exposée sur Internet", "Les clés USB piégées"]],
+  ["Exécution", "Il fait tourner son code sur une machine de la victime.",
+   ["Les scripts PowerShell malveillants", "Les macros Office malveillantes", "Les tâches planifiées détournées"]],
+  ["Persistance", "Il s'assure de garder l'accès, même après un redémarrage.",
+   ["Comment un malware survit au redémarrage", "Les comptes créés en cachette par un attaquant", "Les web shells sur un serveur web"]],
+  ["Élévation de privilèges", "Il cherche à obtenir des droits d'administrateur.",
+   ["L'élévation de privilèges sous Linux avec sudo", "Le contournement du contrôle de compte utilisateur Windows (UAC)", "L'exploitation d'une vulnérabilité locale"]],
+  ["Évasion des défenses", "Il échappe aux antivirus et efface ses traces.",
+   ["Comment un attaquant désactive un antivirus", "L'effacement des journaux d'événements", "Le masquage de fichiers malveillants"]],
+  ["Accès aux identifiants", "Il vole des mots de passe, des jetons ou des clés.",
+   ["L'attaque par force brute sur SSH", "Le vol de mots de passe en mémoire (LSASS)", "Les enregistreurs de frappe (keyloggers)"]],
+  ["Découverte", "Il explore le réseau interne pour savoir où aller.",
+   ["Comment un attaquant cartographie un réseau interne", "La découverte des comptes et groupes Active Directory", "Repérer des commandes de reconnaissance dans les journaux"]],
+  ["Mouvement latéral", "Il passe d'une machine à l'autre.",
+   ["Le mouvement latéral avec RDP", "L'attaque pass-the-hash", "Le détournement des partages réseau SMB"]],
+  ["Collecte", "Il rassemble les données qui l'intéressent.",
+   ["La capture d'écran et du presse-papiers par un malware", "La collecte des e-mails d'une organisation", "Les données collectées sur les postes de travail"]],
+  ["Commande et contrôle", "Il pilote à distance les machines compromises.",
+   ["Le trafic de commande et contrôle caché dans HTTPS", "Le tunneling DNS", "Détecter les communications régulières d'un malware (beaconing)"]],
+  ["Exfiltration", "Il fait sortir les données volées.",
+   ["L'exfiltration de données vers un service cloud", "L'exfiltration par DNS", "Détecter un volume de données sortant anormal"]],
+  ["Impact", "Il chiffre, détruit ou paralyse les systèmes.",
+   ["Les rançongiciels (ransomware)", "Les attaques par déni de service (DDoS)", "La destruction de données"]],
+];
+const ESSAIS = [
+  ["Expliquer", "expliquer", "Qu'est-ce qu'une attaque par force brute sur SSH ?"],
+  ["Quiz", "quiz", "Le phishing et le vol d'identifiants"],
+  ["Étude de cas", "exercice", "Détecter un scan de ports dans des journaux réseau"],
+  ["Corriger ma réponse", "corriger", "Question : qu'est-ce qu'un IDS ?\nMa réponse : un pare-feu qui bloque les virus."],
+];
+const NOMS_MODES = {expliquer:"Expliquer", quiz:"Quiz", exercice:"Étude de cas", corriger:"Corriger ma réponse"};
+const INDICES = {
+  expliquer:"Pose ta question…",
+  quiz:"Sujet du quiz, ex. : les rançongiciels",
+  exercice:"Sujet de l'étude de cas…",
+  corriger:"La question, puis ta réponse…",
+};
+
+/* ================================================================ état */
+const memoire = {
+  lire(c, d){ try{ const v = localStorage.getItem(c); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  ecrire(c, v){ try{ localStorage.setItem(c, JSON.stringify(v)); }catch(e){} },
+};
+let code = memoire.lire("vigie.code", "");
+let mode = "expliquer";
+let enCours = false;
+let conversation = memoire.lire("vigie.conversation", []);  // {role, contenu, mode, sources, quiz, reponses}
+
+const $ = s => document.querySelector(s);
+const colonne = $("#colonne"), fil = $("#fil"), champ = $("#question"), boutonEnvoyer = $("#envoyer");
+
+/* ================================================================ rendu Markdown */
+function echapper(t){ return t.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+function markdown(t){
+  if (window.marked && window.DOMPurify){
+    return DOMPurify.sanitize(marked.parse(t, {breaks:false, gfm:true}));
+  }
+  return "<p>" + echapper(t).replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + "</p>";
+}
+/* Indices et corrigé repliables */
+function replier(conteneur){
+  const titres = [...conteneur.querySelectorAll("h1,h2,h3,h4")];
+  titres.forEach(h => {
+    const t = h.textContent.trim();
+    const estIndice = /^indice/i.test(t), estCorrige = /^corrig/i.test(t);
+    if (!estIndice && !estCorrige) return;
+    const details = document.createElement("details");
+    if (estCorrige) details.className = "corrige";
+    const resume = document.createElement("summary");
+    resume.textContent = estCorrige ? "Afficher le corrigé" : "Afficher l'" + t.charAt(0).toLowerCase() + t.slice(1);
+    details.appendChild(resume);
+    let n = h.nextElementSibling;
+    while (n && !/^H[1-4]$/.test(n.tagName)){ const suivant = n.nextElementSibling; details.appendChild(n); n = suivant; }
+    h.replaceWith(details);
+  });
+}
+
+/* ================================================================ messages */
+function cacherAccueil(){ const a = $("#accueil"); if (a) a.remove(); }
+
+function afficherEtudiant(m){
+  cacherAccueil();
+  const d = document.createElement("div");
+  d.className = "msg etudiant";
+  d.innerHTML = `<div class="bulle"><span class="etiquette">${NOMS_MODES[m.mode] || ""}</span></div>`;
+  d.querySelector(".bulle").append(document.createTextNode(m.contenu));
+  colonne.appendChild(d);
+}
+
+function blocTuteur(){
+  cacherAccueil();
+  const d = document.createElement("div");
+  d.className = "msg tuteur";
+  d.innerHTML = `<div class="avatar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 44 44"><path d="M22 7 33 12v9c0 7-4.4 12.7-11 14.7C15.4 33.7 11 28 11 21v-9z" fill="none" stroke="#E0A100" stroke-width="3.4" stroke-linejoin="round"/><circle cx="22" cy="21" r="4" fill="#fff"/></svg></div><div class="contenu"></div>`;
+  colonne.appendChild(d);
+  return d.querySelector(".contenu");
+}
+
+function afficherSources(conteneur, sources){
+  if (!sources || !sources.length) return;
+  const s = document.createElement("div");
+  s.className = "sources";
+  s.innerHTML = "<span>Sources :</span>";
+  sources.forEach((src, i) => {
+    const el = document.createElement(src.url ? "a" : "em");
+    el.textContent = `[${i+1}] ${src.titre}`;
+    if (src.url){ el.href = src.url; el.target = "_blank"; el.rel = "noopener"; }
+    s.appendChild(el);
+  });
+  conteneur.appendChild(s);
+}
+
+function afficherActions(conteneur, m, index){
+  const a = document.createElement("div");
+  a.className = "actions";
+  const ajouter = (texte, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = texte; b.onclick = f; a.appendChild(b); };
+  if (m.mode === "expliquer"){
+    ajouter("Donne un exemple concret", () => envoyer("Donne-moi un exemple concret.", "expliquer"));
+    ajouter("Explique plus simplement", () => envoyer("Explique-le plus simplement.", "expliquer"));
+    ajouter("Fais-moi un quiz", () => envoyer(sujetPrecedent(index), "quiz"));
+  }
+  if (m.mode === "exercice") ajouter("Une autre étude de cas", () => envoyer(sujetPrecedent(index), "exercice"));
+  if (m.contenu){
+    ajouter("Copier", e => {
+      navigator.clipboard?.writeText(m.contenu).then(() => { e.target.textContent = "Copié"; setTimeout(() => e.target.textContent = "Copier", 1600); }).catch(() => {});
+    });
+  }
+  conteneur.appendChild(a);
+}
+function sujetPrecedent(index){
+  for (let i = index - 1; i >= 0; i--) if (conversation[i].role === "user") return conversation[i].contenu;
+  return "";
+}
+
+function afficherQuiz(conteneur, m, index){
+  const q = m.quiz.questions, lettres = "ABCD";
+  m.reponses = m.reponses || {};
+  const zone = document.createElement("div");
+  zone.className = "quiz";
+  const scoreZone = document.createElement("div");
+  const majScore = () => {
+    const faites = Object.keys(m.reponses).length;
+    if (faites < q.length){ scoreZone.innerHTML = ""; return; }
+    const bonnes = q.filter((x, i) => m.reponses[i] === x.reponse).length;
+    const avis = bonnes === q.length ? "Parfait, tu maîtrises ce sujet." : bonnes >= q.length - 1 ? "Très bien. Relis l'explication de la question manquée." : bonnes >= q.length / 2 ? "C'est un bon début. Relis les explications, puis refais un quiz." : "Demande d'abord une explication du sujet, puis refais un quiz.";
+    scoreZone.className = "score";
+    scoreZone.innerHTML = `<div class="chiffre">${bonnes}/${q.length}</div><p>${avis}</p>`;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "Nouveau quiz sur ce sujet";
+    b.onclick = () => envoyer(sujetPrecedent(index), "quiz");
+    scoreZone.appendChild(b);
+  };
+  q.forEach((item, i) => {
+    const carte = document.createElement("section");
+    carte.className = "question";
+    carte.innerHTML = `<h3><span>${i+1}.</span><span style="color:inherit;font-weight:700"></span></h3><div class="options"></div><div class="verdict" hidden></div>`;
+    carte.querySelector("h3 span:last-child").textContent = item.question;
+    const options = carte.querySelector(".options"), verdict = carte.querySelector(".verdict");
+    const reveler = choix => {
+      [...options.children].forEach((b, j) => {
+        b.disabled = true;
+        if (j === item.reponse) b.classList.add("juste");
+        else if (j === choix) b.classList.add("faux");
+        else b.classList.add("terne");
+      });
+      const ok = choix === item.reponse;
+      verdict.hidden = false;
+      verdict.innerHTML = `<strong class="${ok ? "ok" : "ko"}">${ok ? "Bonne réponse." : "Ce n'est pas ça. La bonne réponse est " + lettres[item.reponse] + "."}</strong> `;
+      verdict.append(document.createTextNode(item.explication || ""));
+    };
+    item.options.forEach((opt, j) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "option";
+      b.innerHTML = `<b>${lettres[j]}</b><span></span>`;
+      b.querySelector("span").textContent = opt;
+      b.onclick = () => { m.reponses[i] = j; reveler(j); sauver(); majScore(); };
+      options.appendChild(b);
+    });
+    if (m.reponses[i] !== undefined) reveler(m.reponses[i]);
+    zone.appendChild(carte);
+  });
+  zone.appendChild(scoreZone);
+  conteneur.appendChild(zone);
+  majScore();
+}
+
+function afficherTuteur(m, index, conteneur){
+  conteneur = conteneur || blocTuteur();
+  conteneur.innerHTML = "";
+  if (m.erreur){
+    const e = document.createElement("div"); e.className = "erreur"; e.textContent = m.erreur; conteneur.appendChild(e); return;
+  }
+  if (m.quiz) afficherQuiz(conteneur, m, index);
+  else {
+    const md = document.createElement("div"); md.className = "md"; md.innerHTML = markdown(m.contenu || "");
+    if (m.mode === "exercice") replier(md);
+    conteneur.appendChild(md);
+  }
+  afficherSources(conteneur, m.sources);
+  afficherActions(conteneur, m, index);
+}
+
+function toutAfficher(){
+  colonne.innerHTML = "";
+  if (!conversation.length){ colonne.appendChild(accueilModele.cloneNode(true)); brancherEssais(); return; }
+  conversation.forEach((m, i) => m.role === "user" ? afficherEtudiant(m) : afficherTuteur(m, i));
+  defiler();
+}
+function sauver(){ memoire.ecrire("vigie.conversation", conversation.slice(-40)); }
+function defiler(){ requestAnimationFrame(() => fil.scrollTop = fil.scrollHeight); }
+
+/* ================================================================ envoi */
+async function envoyer(texte, modeChoisi){
+  texte = (texte || "").trim();
+  if (!texte || enCours) return;
+  if (modeChoisi) choisirMode(modeChoisi);
+  fermerRail();
+
+  if (texte.toLowerCase() === "diagnostic"){ return diagnostic(); }
+
+  const historique = conversation.filter(m => !m.erreur && m.contenu).slice(-6)
+    .map(m => ({role: m.role, content: m.contenu}));
+  const mEtudiant = {role:"user", contenu:texte, mode};
+  conversation.push(mEtudiant); afficherEtudiant(mEtudiant);
+  champ.value = ""; ajusterChamp();
+
+  const mTuteur = {role:"assistant", contenu:"", mode, sources:[]};
+  const index = conversation.length;
+  const zone = blocTuteur();
+  zone.innerHTML = `<div class="etape"><i></i><span>Envoi de la question…</span></div>`;
+  defiler();
+  enCours = true; boutonEnvoyer.disabled = true;
+
+  let md = null;
+  const majTexte = () => {
+    if (mTuteur.mode === "exercice") return;     // l'étude de cas s'affiche à la fin, corrigé replié
+    if (!md){ zone.innerHTML = ""; md = document.createElement("div"); md.className = "md"; zone.appendChild(md); }
+    md.innerHTML = markdown(mTuteur.contenu);
+    if (fil.scrollHeight - fil.scrollTop - fil.clientHeight < 160) defiler();
+  };
+
+  try{
+    const r = await fetch("/api/demander", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({code, texte, mode, niveau: $("#niveau").value, historique})});
+    if (!r.ok || !r.body) throw new Error("http " + r.status);
+    const lecteur = r.body.getReader(), dec = new TextDecoder();
+    let tampon = "";
+    for(;;){
+      const {value, done} = await lecteur.read();
+      if (done) break;
+      tampon += dec.decode(value, {stream:true});
+      let i;
+      while ((i = tampon.indexOf("\n")) >= 0){
+        const ligne = tampon.slice(0, i).trim(); tampon = tampon.slice(i + 1);
+        if (!ligne) continue;
+        const ev = JSON.parse(ligne);
+        if (ev.type === "etape" && !md){ zone.querySelector(".etape span") && (zone.querySelector(".etape span").textContent = ev.texte); }
+        else if (ev.type === "sources") mTuteur.sources = ev.sources;
+        else if (ev.type === "jeton"){ mTuteur.contenu += ev.texte; majTexte(); }
+        else if (ev.type === "quiz"){ mTuteur.quiz = ev.quiz; }
+        else if (ev.type === "erreur"){ mTuteur.erreur = ev.texte; if (/code d'accès/i.test(ev.texte)) ouvrirPorte("Code d'accès incorrect."); }
+      }
+    }
+    if (!mTuteur.erreur && !mTuteur.contenu && !mTuteur.quiz) mTuteur.erreur = "Le tuteur n'a pas répondu. Renvoie ta question.";
+  }catch(e){
+    mTuteur.erreur = navigator.onLine === false
+      ? "Pas de connexion Internet. Vérifie ta connexion, puis renvoie ta question."
+      : "Le tuteur est injoignable pour le moment. S'il vient de se réveiller, attends une minute, puis renvoie ta question.";
+  }
+  conversation.push(mTuteur);
+  afficherTuteur(mTuteur, index, zone);
+  sauver();
+  enCours = false; boutonEnvoyer.disabled = false;
+  if (mTuteur.mode !== "quiz") defiler();
+}
+
+async function diagnostic(){
+  const zone = blocTuteur();
+  zone.innerHTML = `<div class="etape"><i></i><span>Vérification de la configuration…</span></div>`;
+  try{
+    const r = await fetch("/api/diagnostic", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code})});
+    const d = await r.json();
+    zone.innerHTML = `<div class="md"><h3>Diagnostic</h3><ul>
+      <li>Groq : <strong>${echapper(String(d.groq))}</strong></li>
+      <li>Modèle des réponses : <code>${echapper(String(d.modele))}</code></li>
+      <li>Modèle des mots-clés : <code>${echapper(String(d.modele_mots_cles))}</code></li>
+      <li>Modèles disponibles : ${d.modeles_disponibles}</li>
+      <li>Morceaux indexés : ${d.morceaux}</li></ul></div>`;
+  }catch(e){ zone.innerHTML = `<div class="erreur">Diagnostic impossible : le serveur ne répond pas.</div>`; }
+  champ.value = ""; ajusterChamp(); defiler();
+}
+
+/* ================================================================ interface */
+function choisirMode(m){
+  mode = m;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  champ.placeholder = INDICES[m];
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { choisirMode(b.dataset.mode); champ.focus(); });
+
+function ajusterChamp(){ champ.style.height = "auto"; champ.style.height = Math.min(champ.scrollHeight, 180) + "px"; }
+champ.addEventListener("input", ajusterChamp);
+champ.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(min-width: 901px)").matches){
+    e.preventDefault(); envoyer(champ.value);
+  }
+});
+$("#formSaisie").addEventListener("submit", e => { e.preventDefault(); envoyer(champ.value); });
+
+/* essais de l'accueil */
+const accueilModele = $("#accueil").cloneNode(true);
+function brancherEssais(){
+  const zone = $("#essais"); if (!zone) return;
+  zone.innerHTML = "";
+  ESSAIS.forEach(([nom, m, texte]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "essai";
+    b.innerHTML = `<small>${nom}</small>`;
+    b.append(document.createTextNode(texte.split("\n")[0]));
+    b.onclick = () => envoyer(texte, m);
+    zone.appendChild(b);
+  });
+}
+
+/* chaîne d'attaque */
+function construireLigne(){
+  const ligne = $("#ligne");
+  TACTIQUES.forEach(([nom, desc, sujets], i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "arret"; b.setAttribute("aria-expanded", "false");
+    b.innerHTML = `<span class="point">${i+1}</span><span class="nom"></span>`;
+    b.querySelector(".nom").textContent = nom;
+    const panneau = document.createElement("div");
+    panneau.className = "sujets"; panneau.hidden = true; panneau.id = "etape-" + i;
+    b.setAttribute("aria-controls", panneau.id);
+    panneau.innerHTML = `<p></p>`;
+    panneau.querySelector("p").textContent = desc;
+    sujets.forEach(s => { const sb = document.createElement("button"); sb.type = "button"; sb.textContent = s; sb.onclick = () => envoyer(s); panneau.appendChild(sb); });
+    b.onclick = () => {
+      const ouvert = b.getAttribute("aria-expanded") === "true";
+      document.querySelectorAll(".arret").forEach(x => { x.setAttribute("aria-expanded", "false"); document.getElementById(x.getAttribute("aria-controls")).hidden = true; });
+      if (!ouvert){ b.setAttribute("aria-expanded", "true"); panneau.hidden = false; }
+    };
+    li.append(b, panneau);
+    ligne.appendChild(li);
+  });
+}
+
+/* rail mobile */
+const rail = $("#rail"), voile = $("#voile"), boutonRail = $("#ouvrirRail");
+function ouvrirRail(){ rail.classList.add("ouvert"); voile.hidden = false; boutonRail.setAttribute("aria-expanded", "true"); }
+function fermerRail(){ rail.classList.remove("ouvert"); voile.hidden = true; boutonRail.setAttribute("aria-expanded", "false"); }
+boutonRail.onclick = ouvrirRail; voile.onclick = fermerRail;
+document.addEventListener("keydown", e => { if (e.key === "Escape") fermerRail(); });
+
+$("#nouveau").onclick = () => { conversation = []; sauver(); toutAfficher(); fermerRail(); champ.focus(); };
+$("#quitter").onclick = () => { memoire.ecrire("vigie.code", ""); code = ""; ouvrirPorte(""); };
+
+/* code d'accès */
+function ouvrirPorte(message){
+  $("#porte").hidden = false; $("#erreurCode").textContent = message || ""; setTimeout(() => $("#champCode").focus(), 50);
+}
+$("#formCode").addEventListener("submit", async e => {
+  e.preventDefault();
+  const essai = $("#champCode").value.trim();
+  $("#erreurCode").textContent = "Vérification…";
+  try{
+    const r = await fetch("/api/verifier", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code: essai})});
+    const d = await r.json();
+    if (d.ok){ code = essai; memoire.ecrire("vigie.code", code); $("#porte").hidden = true; champ.focus(); }
+    else $("#erreurCode").textContent = "Ce code n'est pas le bon. Vérifie-le auprès de ton enseignant.";
+  }catch(err){ $("#erreurCode").textContent = "Le serveur ne répond pas. S'il démarre, attends une minute, puis réessaie."; }
+});
+
+/* démarrage */
+(async function demarrer(){
+  construireLigne();
+  brancherEssais();
+  choisirMode("expliquer");
+  if (conversation.length) toutAfficher();
+  try{
+    const r = await fetch("/api/verifier", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code})});
+    const d = await r.json();
+    if (d.code_requis && !d.ok) ouvrirPorte("");
+  }catch(e){}
+  /* le Markdown se charge après la page : on réaffiche l'historique une fois prêt */
+  window.addEventListener("load", () => { if (conversation.length) toutAfficher(); });
+})();
+</script>
+</body>
+</html>
